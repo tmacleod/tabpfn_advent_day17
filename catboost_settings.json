@@ -1,0 +1,1 @@
+{"b": {"iterations": 3000, "learning_rate": 0.03, "depth": 6}, "c": {"iterations": 2000, "learning_rate": 0.03, "depth": 8}}
