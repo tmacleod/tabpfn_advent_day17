@@ -4,7 +4,7 @@
 
 **A simulated robot arm slides five practice stones on ice it has never seen. After that, its stones typically stop 2.4 cm from the button, the centre of the target. If someone changes the ice, it nearly always notices, and practises again.**
 
-**[▶ Watch the film (2:38, sound on)](https://tmacleod.github.io/tabpfn_advent_day17/film.mp4)**
+**[▶ Watch the film (2:16, sound on)](https://tmacleod.github.io/tabpfn_advent_day17/film.mp4)**
 
 ![Five practice stones, a stone near the button, then the ice changes and the robot practises again](docs/match.gif)
 
@@ -17,7 +17,7 @@ In the Door 17 story, Elf Pine's robots keep dropping parcels on icy floors, and
 3. **Throw.** The robot plays the shot predicted to stop nearest the button.
 4. **Watch.** The robot knows where each stone should have stopped, and how sure it was. If one stops far from there, the ice has probably changed, and it asks for five new practice stones.
 
-The arm is the 7-joint Fetch robot from [Gymnasium-Robotics](https://robotics.farama.org/envs/fetch/slide/), in the MuJoCo simulator, with a longer sheet of ice. Buttons are 30 to 90 cm away. It is clumsy on purpose: every push is off by about 0.3 degrees and 1% power.
+The arm is the 7-joint Fetch robot from [Gymnasium-Robotics](https://robotics.farama.org/envs/fetch/slide/), in the MuJoCo simulator, with a longer sheet of ice. Buttons are 30 to 90 cm away. The arm is clumsy on purpose: every push is off by about 0.3 degrees and 1% power.
 
 ## Try it
 
