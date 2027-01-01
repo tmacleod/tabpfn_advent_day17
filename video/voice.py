@@ -12,5 +12,5 @@ VOICES = [
 if __name__ == "__main__":
     out = sys.argv[1]; os.makedirs(out, exist_ok=True); m = Qwen3TTSModel.from_pretrained("Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign", device_map="cuda:0", dtype=torch.bfloat16, attn_implementation="sdpa")
     for i in [int(a) for a in sys.argv[2:]] or range(len(VOICES)):
-        torch.manual_seed(i); t = time.time(); w, rate = m.generate_voice_design(text="\n\n".join(LINES), language="English", instruct=VOICES[i])   # all at once, so the voice stays the same
+        torch.manual_seed(i); t = time.time(); w, rate = m.generate_voice_design(text="\n\n".join(LINES).replace("TabPFN", "Tab P F N"), language="English", instruct=VOICES[i])   # all at once, so the voice stays the same
         sf.write("%s/voice%d.wav" % (out, i), w[0], rate); print(i, "%.1f s of speech in %.0f s" % (len(w[0]) / rate, time.time() - t), flush=True)

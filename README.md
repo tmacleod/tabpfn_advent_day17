@@ -4,7 +4,7 @@
 
 **A robot arm slides five practice stones on ice it has never seen. Then it puts the next one about 2.5 cm from the button. If someone changes the ice, it nearly always notices, and practises again.**
 
-**[▶ Watch the film (2:37, sound on)](https://tmacleod.github.io/tabpfn_advent_day17/film.mp4)**
+**[▶ Watch the film (2:38, sound on)](https://tmacleod.github.io/tabpfn_advent_day17/film.mp4)**
 
 ![Five practice stones, a stone near the button, then the ice changes and the robot practises again](docs/match.gif)
 
