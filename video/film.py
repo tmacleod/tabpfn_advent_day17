@@ -44,6 +44,7 @@ def throw(S, x, t, view, t0=1.7, label=None, delay=0, note=None, predicted=True,
 e0 = dur(OPEN) - 1.3 + 2.0
 def s_open(S, t):
     im = throw(S, OPEN, t, cam(LOW, ((1.75, .78, .43), 1.35, 158, -17), (t - 4) / 5), 1.3, "%.0f cm" % miss(OPEN), 2.0, predicted=False); a = ease((t - e0 - 1.9) * 3)
+    caption(im, "it aimed with practice stones from a different rink", ease((t - e0) * 4))
     if a > 0: im = Image.blend(im, Image.new("RGB", im.size, NAVY), .55 * a); text(im, (W / 2, 250), "ROBOT CURLING", 150, alpha=a, weight=700); text(im, (W / 2, 385), "on ice it has never seen", 60, alpha=a, fill=(190, 214, 240))
     return im
 scene(s_open, e0 + 4.6, (0, .4), (1, e0 + .7))
