@@ -1,7 +1,8 @@
 {
  "levels": {
   "tabpfn35": 2.1999999999999993,
-  "ridge_b": 2.849999999999997
+  "ridge_b": 2.849999999999997,
+  "tabpfn35_fixed": 3.449999999999995
  },
  "results": {
   "tabpfn35": {
@@ -38,6 +39,24 @@
    "median_before": 3.592,
    "first_shot_on_new_ice": 17.523,
    "from_third_shot_on": 18.112,
+   "after_repractice": null
+  },
+  "tabpfn35_fixed": {
+   "noticed_within_2": 0.93,
+   "noticed_ever": 0.96,
+   "false_alarm": 0.17,
+   "median_before": 2.478,
+   "first_shot_on_new_ice": 18.218,
+   "from_third_shot_on": 2.74,
+   "after_repractice": 2.639
+  },
+  "tabpfn35_fixed_never": {
+   "noticed_within_2": 0.0,
+   "noticed_ever": 0.0,
+   "false_alarm": 0.0,
+   "median_before": 2.478,
+   "first_shot_on_new_ice": 18.218,
+   "from_third_shot_on": 17.929,
    "after_repractice": null
   }
  }

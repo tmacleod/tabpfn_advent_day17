@@ -32,3 +32,9 @@ ridge a/b/c, physics (one friction + tilt), physics that knows the ice is patchy
 **CatBoost settings, picked on the development rinks:** `catboost_settings.json` (best of four, separately with and without the physics fit).
 
 **Correction, Jan 1:** in experiment 3 CatBoost first used the settings tuned with 200 rinks. That is unfair at 10 to 50, so it is now tuned on the development rinks at every size, from seven settings.
+
+## After the results: what two outside reviewers (GPT Astra 6.2, Gemini Neon) changed
+- **Buttons were accepted if one of the scored throws came within 3 cm.** Checked with buttons chosen from separate, wobble-free throws: TabPFN 2.4 cm, so this didn't flatter it.
+- **Was it TabPFN's own range that noticed the swap?** Not shown: one fixed range does as well. The claim was dropped.
+- **CatBoost as two separate models:** no better.
+- **The first film redrew buttons until the robot expected to come within 2 cm.** That was unfair. Buttons are now drawn once; 20 live matches were played and the most typical one filmed.

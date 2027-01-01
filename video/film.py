@@ -25,14 +25,19 @@ def cam(a, b=None, t=0): b = b or a; return [lerp(x, y, t) for x, y in zip(a, b)
 def ruler(S, im, a, b, label, alpha=1., col=NAVY):
     (x0, y0), (x1, y1) = S.at(*a, .445), S.at(*b, .402); d = ImageDraw.Draw(im)
     if alpha > .5: d.line((x0, y0, x1, y1), fill=(255, 255, 255), width=8); d.line((x0, y0, x1, y1), fill=ORANGE, width=4)
-    text(im, ((x0 + x1) / 2, min(y0, y1) - 62), label, 52, box=col, alpha=alpha)
+    if label: text(im, ((x0 + x1) / 2, min(y0, y1) - 62), label, 52, box=col, alpha=alpha)
 def spot(x, a=1.): return [("disc", *x["P"][x["pick"]], .013, (.95, .65, 0, a), .4026), ("disc", *x["P"][x["pick"]], .006, (1, 1, 1, a), .4030)]
 def caption(im, s, a=1.): text(im, (W / 2, H - 70), s, 38, box=NAVY, alpha=a)
-def throw(S, x, t, view, t0=1.7, label=None, delay=0, note=None, predicted=True, extra=()):
+def throw(S, x, t, view, t0=1.7, label=None, delay=0, note=None, predicted=True, extra=(), above=False):
     """One recorded throw in real time; then the measured miss."""
-    u = t0 + max(t - delay, 0); end = dur(x) - t0 + delay; S.pose(x["tape"], u); im = S.draw(*view, x["button"], (spot(x) if predicted else []) + list(extra))
+    u = t0 + max(t - delay, 0); end = dur(x) - t0 + delay; S.pose(x["tape"], u)
+    if above:                                      # swing overhead: from the side, the stone hides a sideways miss
+        mid = (x["stop"] + x["button"]) / 2; view = cam(view, ((*mid, .4), max(.62, 2.6 * miss(x) / 100), 90, -89.5), (t - end + .5) / 1.0)
+    im = S.draw(*view, x["button"], (spot(x) if predicted else []) + list(extra))
     if predicted and t < 2.2: q = S.at(*x["P"][x["pick"]]); text(im, (q[0], q[1] - 46), "predicted stop", 32, box=NAVY, alpha=min(1, (2.2 - t) * 3))
-    if t > end: ruler(S, im, x["stop"], x["button"], label or "%.1f cm" % miss(x), ease((t - end) * 4))
+    if t > end + (.45 if above else 0):
+        a = ease((t - end - (.45 if above else 0)) * 4); ruler(S, im, x["stop"], x["button"], None if above else label or "%.1f cm" % miss(x), a)
+        if above: text(im, (W / 2, 110), label or "%.1f cm" % miss(x), 84, box=NAVY, alpha=a)
     if note: caption(im, note, ease(t * 2))
     return im
 # ---- opening
@@ -92,21 +97,24 @@ def s_table(S, t):
     return im
 scene(s_table, LEN[4] + 1.0 + LEN[5] + .9, (4, .4), (5, LEN[4] + .9))
 # ---- three shots
-def shot(x, view, line, tail=.5, t0=1.9, **k): L = dur(x) - t0; scene(lambda S, t: throw(S, x, t, view, t0, **k), L + .3 + LEN[line] + tail, (line, L + .3))
-shot(T1, CLOSE, 6); shot(T2, ((1.80, .75, .41), 1.35, 62, -28), 7); shot(T3, ((1.62, .78, .4), 1.15, 90, -75), 8)
+def shot(x, view, line, tail=.5, t0=1.9, **k): L = dur(x) - t0; scene(lambda S, t: throw(S, x, t, view, t0, above=True, **k), L + .5 + LEN[line] + tail, (line, L + .5))
+def view(x, az, el, dist):
+    """Look between the arm and wherever the stone and the button end up."""
+    far = max(x["button"][0], x["stop"][0]); return ((.42 * rk.START[0] + .58 * far, .76, .41), dist * (.55 + .45 * (far - rk.START[0]) / .5), az, el)
+shot(T1, view(T1, 142, -24, 1.0), 6); shot(T2, view(T2, 62, -28, 1.1), 7); shot(T3, view(T3, 90, -75, .95), 8)
 # ---- the ice changes
 def s_swap(S, t):
     u = ease((t - 1.3) / .9); im = Image.blend(ice_map(S, t, 0, 1), ice_map(S, t, 1, 1), u) if 0 < u < 1 else ice_map(S, t, int(u >= 1), 1)
     text(im, (W / 2, 90), "someone changes the ice", 60, box=RED, alpha=ease((t - .9) * 3)); caption(im, "the robot is not told"); return im
-scene(s_swap, LEN[9] + .7, (9, .3)); shot(T4, ((1.86, .76, .4), 1.55, 136, -28), 10, label="%.0f cm" % miss(T4))
+scene(s_swap, LEN[9] + .7, (9, .3)); V4 = view(T4, 136, -28, 1.0); shot(T4, V4, 10, label="%.0f cm" % miss(T4))
 # ---- it notices
 def s_notice(S, t):
-    S.pose(T4["tape"], 99); im = S.draw(*cam(((1.86, .76, .4), 1.55, 136, -28), ((1.84, .76, .4), 1.25, 128, -40), t / 3), T4["button"], spot(T4)); p, q = S.at(*T4["P"][T4["pick"]]), S.at(*T4["stop"], .44)
+    S.pose(T4["tape"], 99); im = S.draw(*cam(V4, (V4[0], V4[1] * .9, 128, -38), t / 3), T4["button"], spot(T4)); p, q = S.at(*T4["P"][T4["pick"]]), S.at(*T4["stop"], .44)
     text(im, (p[0], p[1] + 62), "expected", 40, box=(150, 100, 0)); text(im, (q[0], q[1] - 62), "actual", 40, box=RED)
     if t > 4.0 * LEN[11] / 8.9: text(im, (W / 2, 120), "Something has changed.\nFive more practice stones, please.", 56, box=NAVY, alpha=ease((t - 4.0 * LEN[11] / 8.9) * 3))
-    caption(im, "tested in 100 matches: noticed within two shots in 92", ease((t - 1.2) * 2)); return im
+    caption(im, "in 100 tests it noticed within two shots 92 times", ease((t - 1.2) * 2)); return im
 scene(s_notice, LEN[11] + .5, (11, .3)); scene(lambda S, t: practice(S, t, P2, 3.5, ((1.95, .76, .4), 2.0, 118, -32), "Five more, on the new ice"), plen(P2, 3.5) + .5)
-shot(T5, CLOSE, 12); shot(T6, ((1.68, .74, .4), 1.25, 60, -30), 13, tail=.7)
+shot(T5, view(T5, 142, -24, 1.0), 12); shot(T6, view(T6, 60, -30, 1.1), 13, tail=.7)
 # ---- a thousand stones
 def stops(name):
     o, b, s = [], None, np.load(ROOT + "/results/plain_final_5_%s.npz" % name); To = np.concatenate([np.load(ROOT + "/data/final%d.npz" % i)["out"][:, 10:, :2] for i in range(5)]); return 100 * (To[np.arange(100)[:, None], s["shot"]] - s["buttons"]).reshape(-1, 2)
@@ -144,10 +152,10 @@ def s_curve(S, t):
 scene(s_curve, LEN[15] + .9, (15, .4))
 # ---- the end
 def s_end(S, t):
-    S.pose(T1["tape"], 99); a = ease((t - LEN[16] - .5) * 2); im = S.draw(*cam(((1.62, .77, .42), .95, 150, -20), ((1.62, .77, .42), 1.35, 158, -17), t / 8), T1["button"])
+    S.pose(T1["tape"], 99); a = ease((t - LEN[16] - .5) * 2); im = S.draw(*cam(view(T1, 150, -20, .85), view(T1, 158, -17, 1.15), t / 8), T1["button"])
     if a > 0:
         im = Image.blend(im, Image.new("RGB", im.size, NAVY), .72 * a); text(im, (W / 2, 330), "ROBOT CURLING", 120, alpha=a, weight=700); text(im, (W / 2, 480), "TabPFN-3.5 on your own computer.  Free.", 52, alpha=a, fill=(190, 214, 240)); text(im, (W / 2, 600), "github.com/tmacleod/tabpfn_advent_day17", 54, alpha=a)
-        text(im, (W / 2, 850), "Every stone is a recorded throw; the match is the first one we ran. The narrator is computer-made.\nMusic: The Skaters' Waltz, phonograph cylinder, National Library of Sweden (CC0)", 30, alpha=a, weight=450, fill=(170, 190, 212))
+        text(im, (W / 2, 850), "Every stone is a recorded throw. The match is the most typical of the 20 we played. The narrator is computer-made.\nMusic: The Skaters' Waltz, phonograph cylinder, National Library of Sweden (CC0)", 30, alpha=a, weight=450, fill=(170, 190, 212))
     return im
 scene(s_end, LEN[16] + 5.5, (16, .4)); TOTAL = now[0]
 def picture(S, t):

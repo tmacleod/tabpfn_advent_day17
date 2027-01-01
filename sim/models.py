@@ -54,7 +54,7 @@ def tabpfn(X, Y, Q, truth=None, chunk=4000):
     from tabpfn import TabPFNRegressor
     M, V, C = [], [], []
     for i in (0, 1):
-        m = TabPFNRegressor(device="cuda", random_state=0, ignore_pretraining_limits=True).fit(X, Y[:, i]); a, v, c = [], [], []
+        m = TabPFNRegressor(device="auto", random_state=0, ignore_pretraining_limits=True).fit(X, Y[:, i]); a, v, c = [], [], []
         for s in range(0, len(Q), chunk):
             d = m.predict(Q[s:s + chunk], output_type="full"); L, K = d["logits"], d["criterion"]; a.append(d["mean"]); v.append(K.to(L.device).variance(L).cpu().numpy())
             if truth is not None: c.append(K.cdf(L, torch.as_tensor(truth[s:s + chunk, i:i + 1], dtype=L.dtype, device=L.device)).cpu().numpy().ravel())
