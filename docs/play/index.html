@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Curling against a robot</title>
+<meta name="description" content="A small browser game: slide stones on ice nobody has described to you, against a robot arm that learned from 200 other rinks.">
+<style>
+@font-face{font-family:Fredoka;src:url(Fredoka.ttf);font-weight:300 700;font-display:swap}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{background:#0d1b2a;color:#f7f9fc;color-scheme:dark;font:500 17px/1.4 Fredoka,system-ui,sans-serif;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+header{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;padding:8px max(16px,env(safe-area-inset-right)) 8px max(16px,env(safe-area-inset-left))}
+h1{font-size:18px;font-weight:600;margin:0}header nav{justify-self:end;display:flex;gap:4px}
+#score{font-size:28px;font-weight:700;line-height:1;display:flex;gap:12px;align-items:center;white-space:nowrap}#score small{font-size:15px;font-weight:600}
+.you{color:#ff8087}.bot{color:#82b8ff}
+#stage{position:relative}canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab;display:block}canvas:focus-visible{outline:3px solid #82b8ff;outline-offset:-3px}
+footer{padding:12px max(16px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between;min-height:132px}
+#say{flex:1 1 320px;margin:0;font-size:18px;max-width:62ch}#say b{display:block;font-weight:600;font-size:21px;line-height:1.2;margin-bottom:2px}
+#does{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,a.b{font:600 17px/1 Fredoka,system-ui,sans-serif;min-height:46px;padding:0 18px;border:0;border-radius:12px;background:#24405f;color:#fff;cursor:pointer;display:inline-flex;align-items:center;gap:.3em;white-space:nowrap;text-decoration:none}
+button:hover,a.b:hover{background:#2f527a}button.main{background:#f7f9fc;color:#0d1b2a}button.main:hover{background:#dcecfb}button:focus-visible,a:focus-visible{outline:3px solid #82b8ff;outline-offset:2px}button:disabled{opacity:.45;cursor:default}
+nav button{background:none;padding:0 10px;font-size:16px;min-height:44px;font-weight:500}
+.nudge{display:grid;grid-template-columns:44px 84px 44px;align-items:center;text-align:center;background:#16293d;border-radius:12px}.nudge button{padding:0;justify-content:center;background:none;font-size:22px;min-height:46px}.nudge span{font-size:15px;line-height:1.1;font-variant-numeric:tabular-nums}
+dialog{border:0;border-radius:20px;background:#f7f9fc;color:#1d2733;max-width:560px;width:calc(100% - 32px);max-height:calc(100% - 32px);padding:28px;color-scheme:light}dialog::backdrop{background:#0d1b2ab0}
+dialog h2{text-wrap:balance;font-size:36px;line-height:1.05;margin:0 0 10px;font-weight:700}dialog p{margin:0 0 12px}dialog li{margin-bottom:8px}dialog ol{padding-left:22px;margin:0 0 14px}dialog .b,dialog button{background:#dfe8f2;color:#0d1b2a}dialog .main{background:#d22126;color:#fff}dialog .main:hover{background:#b0191e}dialog .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}dialog small{font-size:15px;color:#4c5a69;display:block}dialog small a{color:#1b62b5}
+@media(max-width:600px){h1{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}header{grid-template-columns:1fr auto}#score{font-size:26px;gap:9px}footer{min-height:176px;align-content:flex-start}#say{font-size:16px;flex-basis:100%}#say b{font-size:19px}nav button{padding:0 6px}dialog{padding:22px}dialog h2{font-size:30px}.nudge{grid-template-columns:40px 66px 40px}#does{width:100%}#does .main{flex:1;justify-content:center;min-width:84px;padding:0 10px}}
+@media(max-height:480px){footer{min-height:64px;padding-block:6px}#say{font-size:15px}#say b{font-size:17px}header{padding-block:2px}}
+</style></head><body>
+<header><h1>Curling against a robot</h1><div id="score" aria-live="polite"></div><nav><button id="sound" aria-pressed="true">Sound on</button><button id="help">Rules</button></nav></header>
+<main id="stage"><canvas id="c" tabindex="0" aria-label="The ice, seen from above. The arrow keys turn and stretch the red arrow, and Enter throws."></canvas></main>
+<footer><p id="say" aria-live="polite"><b>Loading the ice</b>About 900 KB.</p><div id="does"></div></footer>
+<dialog id="intro"><h2>Can you beat the robot?</h2>
+<p>Slide your stone as close to the target as you can. Parts of the ice are smooth, parts are rough, and all of it leans. You can't see any of that. Neither can the robot.</p>
+<ol><li><strong>Practise.</strong> You each get five practice stones to find out what the ice does.</li><li><strong>Throw.</strong> Drag the red arrow to set the aim and the power, then press Throw. Six targets; the closer stone takes each one.</li><li><strong>Keep your wits about you.</strong> At some point, somebody will swap the ice. Nobody will tell you. You can each ask for five more practice stones, once.</li></ol><p>Twice in a match you may throw again; the second stone counts instead of the first. The robot can't. If it ends 3–3, the smaller average miss wins.</p>
+<div class="row"><button class="main" id="go" autofocus>Play match <span id="num"></span></button><button id="other">A different match</button></div>
+<small style="margin-top:18px">The robot is an arm in a physics simulator. It chooses its shots with <a href="https://github.com/PriorLabs/TabPFN">TabPFN-3.5</a>, and was never taught any physics. Both were run beforehand, and the results are stored in this page: where its stones stop is the simulator's answer, and the page draws the slide. Your stones slide on a simpler copy of the same ice, which typically agrees to within 1.4 cm. Every target is within 3 cm of a shot the arm can play. <a href="https://github.com/tmacleod/tabpfn_advent_day17">How it works</a>, and <a href="../film.mp4">the film</a>.</small></dialog>
+<dialog id="end"><h2 id="eh"></h2><p id="ep"></p><p id="er"></p><div class="row"><button class="main" id="again">Next match</button><button id="look">See the hidden ice</button><button id="share">Copy a challenge</button></div></dialog>
+<script src="rinks.js"></script><script src="rules.js"></script>
+<script>{
+const $ = i => document.getElementById(i), cv = $("c"), g = cv.getContext("2d"), calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
+const RED = "#d22126", BLUE = "#257de0", INK = "#0d1b2a", cm = d => (100 * d).toFixed(1) + " cm", pick = a => a[Math.random() * a.length | 0];
+let W, H, S, tall, X0, Y0, M, U, busy = false, aim = 0, power = .72, drag = null, number = Math.max(1, Math.min(99999, parseInt(new URLSearchParams(location.search).get("match")) || 1 + Math.random() * 500 | 0));
+const SHORT = .12, LONG = .62, see = { x0: 1.07, x1: 2.3, y: .75, h: .64 };                         // the part of the sheet on screen, in metres
+const fresh = () => ({ cloud: null, oval: null, stones: [], moving: [], target: null, ring: null, lines: [], map: null, shot: false });
+// ---------- drawing
+function size() {
+  const r = $("stage").getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * d; cv.height = H * d; g.setTransform(d, 0, 0, d, 0, 0); const was = tall; tall = H > W;
+  const L = see.x1 - see.x0; S = tall ? Math.min(H / L, W / see.h) : Math.min(W / L, H / see.h); X0 = tall ? W / 2 : (W - L * S) / 2; Y0 = tall ? (H + L * S) / 2 : H / 2; if (hand && was !== tall) hand.turned(); draw();
+}
+const at = ([x, y]) => tall ? [X0 - (y - see.y) * S, Y0 - (x - see.x0) * S] : [X0 + (x - see.x0) * S, Y0 - (y - see.y) * S];
+const disc = (x, y, r, c) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = c; g.fill(); };
+function label(s, x, y, c = INK, px = 15, ink = "#fff") { g.font = `600 ${px}px Fredoka,system-ui,sans-serif`; const w = g.measureText(s).width / 2 + 8, h = px * .78; x = clamp(x, w + 4, W - w - 4); y = clamp(y, h + 4, H - h - 4); g.fillStyle = c; g.beginPath(); g.roundRect(x - w, y - h, 2 * w, 2 * h, 8); g.fill(); g.fillStyle = ink; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(s, x, y + 1); }
+function stone(p, who, a = 1) {
+  const [x, y] = at(p), r = Math.max(9, RADIUS * S); g.globalAlpha = a; disc(x + r * .16, y + r * .26, r * 1.04, "#0d1b2a40"); disc(x, y, r, "#6d7782"); disc(x - r * .08, y - r * .1, r * .9, "#98a2ac"); disc(x, y, r * .62, who ? "#1b62b5" : "#a5171b"); disc(x - r * .05, y - r * .07, r * .55, who ? BLUE : RED);
+  g.strokeStyle = "#fff"; g.lineWidth = r * .2; g.lineCap = "round"; g.beginPath(); g.moveTo(x - r * .28, y); g.lineTo(x + r * .28, y); g.stroke(); g.globalAlpha = 1;
+}
+function ice() {
+  const a = g.createLinearGradient(0, 0, W * .5, H); a.addColorStop(0, "#f4f9fd"); a.addColorStop(1, "#cfe2f2"); g.fillStyle = a; g.fillRect(0, 0, W, H); g.lineWidth = 1;
+  const r = random(5); for (let i = 0; i < 90; i++) { const x = r() * W, y = r() * H, l = 20 + r() * 120, t = r() * 6.3; g.strokeStyle = `rgba(255,255,255,${.25 + .5 * r()})`; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + l * Math.cos(t), y + l * Math.sin(t), x + l * Math.cos(t + .25), y + l * Math.sin(t + .25)); g.stroke(); }
+  const [sx, sy] = at(START), [ex, ey] = at([see.x1 + .3, .75]); g.strokeStyle = "#9db8cf"; g.lineWidth = 2; g.setLineDash([2, 9]); g.lineCap = "round"; g.beginPath(); g.moveTo(sx, sy); g.lineTo(ex, ey); g.stroke(); g.setLineDash([]);
+}
+function house(t) { const [x, y] = at(t); for (const [r, c] of [[.10, "#b7cfe4"], [.068, "#f9fcff"], [.036, "#8fb1cf"], [.011, "#0d1b2a"]]) disc(x, y, r * S, c); }
+function iceMap(R) {
+  const c0 = [37, 125, 224], c1 = [244, 114, 48]; const m = Math.log(.05);                     // the usual friction: the same scale for every rink
+  const z = 8, o = document.createElement("canvas"); o.width = Math.ceil(W / z) + 1; o.height = Math.ceil(H / z) + 1; const og = o.getContext("2d"), im = og.createImageData(o.width, o.height);
+  for (let j = 0; j < o.height; j++) for (let i = 0; i < o.width; i++) { const px = i * z, py = j * z, x = see.x0 + (tall ? Y0 - py : px - X0) / S, y = see.y - (tall ? px - X0 : py - Y0) / S, v = clamp((Math.log(friction(R, x, y)) - m) / .8, -1, 1), c = v > 0 ? c1 : c0, k = Math.abs(v), a = 4 * (j * o.width + i); [242, 247, 255].forEach((w, n) => im.data[a + n] = w + (c[n] - w) * k); im.data[a + 3] = 255; }
+  og.putImageData(im, 0, 0); g.imageSmoothingQuality = "high"; g.drawImage(o, -z / 2, -z / 2, o.width * z, o.height * z);
+  let lo = [9], hi = [0]; for (let x = 1.45; x < 2.2; x += .05) for (let y = .52; y < .98; y += .05) { const f = friction(R, x, y); if (f < lo[0]) lo = [f, x, y]; if (f > hi[0]) hi = [f, x, y]; }
+  label("smooth", ...at(lo.slice(1)), BLUE, 17); label("rough", ...at(hi.slice(1)), "#b8430d", 17);
+  const t = R.tilt, d = Math.hypot(...t) || 1, [ax, ay] = at([1.3, .55]), [bx, by] = at([1.3 + .1 * t[0] / d, .55 + .1 * t[1] / d]), w = Math.atan2(by - ay, bx - ax); g.strokeStyle = g.fillStyle = INK; g.lineWidth = 7; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke(); g.beginPath(); for (const [k, l] of [[0, 20], [2.3, 16], [-2.3, 16]]) g.lineTo(bx + l * Math.cos(w + k), by + l * Math.sin(w + k)); g.fill(); label("downhill", ax - 26 * Math.cos(w), ay - 26 * Math.sin(w));
+}
+// The robot, from above: it watches whatever is moving, and reaches for the stone when it is its turn.
+function robot() {
+  const k = S * (tall ? .8 : 1), [x, y] = at(tall ? [1.16, 1.03] : [1.15, .97]), h = .052 * k, L = U.moving[0] || U.stones.at(-1), look = L ? at(L.p) : at(START), w = Math.atan2(look[1] - y, look[0] - x), seg = (a, b, t, c) => { g.strokeStyle = c; g.lineWidth = t * k; g.lineCap = "round"; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); };
+  const reach = U.reach ? at([START[0] - .05, START[1] + .004]) : tall ? [x + .1 * k, y - .03 * k] : [x + .03 * k, y + .1 * k], bend = [(x + reach[0]) / 2 - .05 * k, (y + reach[1]) / 2 + (tall ? .05 : -.01) * k];
+  for (const [a, c] of [[.006 * k, "#0d1b2a30"], [0, "#5a6b7d"]]) { const m = p => [p[0] + a, p[1] + a * 1.6]; seg(m([x, y]), m(bend), .03, c); seg(m(bend), m(reach), .024, a ? c : "#7c8b9b"); } disc(...bend, .019 * k, "#24405f"); disc(...reach, .017 * k, BLUE);
+  g.fillStyle = "#0d1b2a30"; g.beginPath(); g.roundRect(x - h + 5, y - h + 8, 2 * h, 2 * h, h * .5); g.fill(); g.fillStyle = "#f7f9fc"; g.beginPath(); g.roundRect(x - h, y - h, 2 * h, 2 * h, h * .5); g.fill(); g.strokeStyle = BLUE; g.lineWidth = h * .14; g.stroke(); g.fillStyle = INK; g.beginPath(); g.roundRect(x - h * .74, y - h * .5, h * 1.48, h, h * .42); g.fill();
+  for (const e of [-.34, .34]) { disc(x + e * h, y, h * .25, "#82b8ff"); disc(x + e * h + Math.cos(w) * h * .1, y + Math.sin(w) * h * .1, h * .11, INK); }
+}
+let taken = []; const gone = p => { const [x, y] = at(p); return x < 0 || y < 0 || x > W || y > H; };
+function tag(s, p, c, px, off = 0) {                                                  // the nearest free spot beside the stone, with a line back to it
+  const [x, y] = at(p), r = Math.max(9, RADIUS * S, off), h = px * .78; g.font = `600 ${px}px Fredoka,system-ui,sans-serif`; const w = g.measureText(s).width / 2 + 8; if (gone(p)) { for (let k = 0; k < 9; k++) { const u = clamp(x, w + 6, W - w - 6), v = clamp(clamp(y, h + 6, H - h - 6) + (y > H / 2 ? -1 : 1) * k * 26, h + 6, H - h - 6); if (taken.some(q => Math.abs(q[0] - u) < q[2] + w && Math.abs(q[1] - v) < q[3] + h)) continue; taken.push([u, v, w, h]); label(s, u, v, c, px); return; } return; }
+  for (let d = r + h + 4; d < 260; d += 9) for (const t of [1.57, -1.57, 0, 3.14, .8, 2.3, -.8, -2.3]) { const u = x + Math.cos(t) * (d + (Math.abs(Math.cos(t)) > .9 ? w - h : 0)), v = y + Math.sin(t) * d; if (u < w + 4 || u > W - w - 4 || v < h + 4 || v > H - h - 4 || taken.some(q => Math.abs(q[0] - u) < q[2] + w + 2 && Math.abs(q[1] - v) < q[3] + h + 2)) continue; if (d > r + h + 14) { g.strokeStyle = c; g.lineWidth = 1.5; g.beginPath(); g.moveTo(x, y); g.lineTo(u, v); g.stroke(); } taken.push([u, v, w, h]); label(s, u, v, c, px); return; }
+}
+function draw() {
+  if (!U || !W) return; ice(); if (U.map) iceMap(U.map); if (U.target) house(U.target);
+  if (U.cloud) for (const q of U.cloud) { const [x, y] = at(q); disc(x, y, 3.2, "#257de0a0"); } if (!U.map) robot(); const on = U.stones, r0 = Math.max(9, RADIUS * S); taken = on.map(s => [...at(s.p), r0, r0]); taken.push([...at(START), r0 + 4, r0 + 4]); if (U.target) taken.push([...at(U.target), .03 * S, .03 * S]);
+  for (const s of on) stone(s.p, s.who, s.old ? .5 : 1); if (!U.lines.length) for (const s of [...on].reverse()) if (s.shot) tag(side(s.shot[0]) + ", " + pc(s.shot[1]) + (gone(s.p) ? ": out of view" : ""), s.p, s.old ? "#5b6b7c" : INK, 13);
+  if (U.ring) { const [x, y] = at(U.ring), c = U.oval ? "#b8430d" : BLUE, q = U.oval, a = q ? q[tall ? 1 : 0] * S : Math.max(11, RADIUS * S * 1.15), b = q ? q[tall ? 0 : 1] * S : a; if (q) { disc(x, y, 3.5, c); } g.strokeStyle = c; g.lineWidth = 3; g.setLineDash([5, 5]); g.beginPath(); g.ellipse(x, y, a, b, 0, 0, 7); g.stroke(); g.setLineDash([]); if (U.oval || !U.lines[1]) tag(U.oval ? "TabPFN expected it to stop in here" : "TabPFN says it will stop here", U.ring, c, 14, b + 4); }
+  for (const l of U.lines) { const [x, y] = at(l.p), [u, v] = at(U.target); g.strokeStyle = l.who ? BLUE : RED; g.lineWidth = 4; g.beginPath(); g.moveTo(x, y); g.lineTo(u, v); g.stroke(); } for (const l of U.lines) tag(l.s, l.p, l.who ? BLUE : RED, 17);
+  for (const s of U.moving) stone(s.p, s.who);
+  if (U.shot) {                                                              // the player's aim
+    stone(START, 0); const [x, y] = at(START), [u, v] = at(tip()), w = Math.atan2(v - y, u - x), r = Math.max(9, RADIUS * S) + 5, far = at([START[0] + 1.4 * Math.cos(aim * Math.PI / 180), START[1] + 1.4 * Math.sin(aim * Math.PI / 180)]);
+    g.strokeStyle = "#d2212655"; g.lineWidth = 2; g.setLineDash([3, 8]); g.beginPath(); g.moveTo(u, v); g.lineTo(...far); g.stroke(); g.setLineDash([]);
+    g.strokeStyle = g.fillStyle = RED; g.lineWidth = 7; g.lineCap = "butt"; g.beginPath(); g.moveTo(x + r * Math.cos(w), y + r * Math.sin(w)); g.lineTo(u - 12 * Math.cos(w), v - 12 * Math.sin(w)); g.stroke(); disc(u + 2, v + 4, 17, "#0d1b2a40"); disc(u, v, 17, drag ? "#a5171b" : RED); g.fillStyle = "#fff"; g.beginPath(); for (const [k, m] of [[0, 11], [2.35, 9], [-2.35, 9]]) g.lineTo(u + m * Math.cos(w + k), v + m * Math.sin(w + k)); g.fill();
+  }
+}
+// ---------- sound: made on the spot, no files
+let A, hiss, loud = true;
+function wake() { if (A) { A.resume(); return; } try { A = new AudioContext(); const b = A.createBuffer(1, A.sampleRate * 2, A.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; const s = A.createBufferSource(); s.buffer = b; s.loop = true; const f = A.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 900; f.Q.value = .7; hiss = A.createGain(); hiss.gain.value = 0; s.connect(f).connect(hiss).connect(A.destination); s.start(); hiss.f = f; } catch { A = null; } }
+function rub(v) { if (A && hiss) { hiss.gain.setTargetAtTime(loud ? Math.min(.22, v * .2) : 0, A.currentTime, .04); hiss.f.frequency.setTargetAtTime(350 + 900 * v, A.currentTime, .05); } }
+function note(f, t = 0, l = .18, v = .12) { if (!A || !loud) return; const o = A.createOscillator(), a = A.createGain(), s = A.currentTime + t; o.type = "triangle"; o.frequency.value = f; a.gain.setValueAtTime(v, s); a.gain.exponentialRampToValueAtTime(.001, s + l); o.connect(a).connect(A.destination); o.start(s); o.stop(s + l); }
+// ---------- telling and asking
+const esc = s => String(s).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+function say(head, body = "") { $("say").innerHTML = `<b>${esc(head)}</b>${esc(body)}`; }
+function score() { const n = M.end, done = n >= ENDS; $("score").innerHTML = `<span class="you"><small>You</small> ${M.you}</span><span class="bot">${M.bot} <small>Robot</small></span><small>${M.phase === "practice" ? "practice" : done ? "final" : `target ${n + 1} of ${ENDS}`}</small>`; }
+const keep = async p => { const m = M, v = await p; return m === M ? v : new Promise(() => { }); };      // a match that has been abandoned stops here
+const wait = ms => new Promise(r => setTimeout(r, calm ? ms / 3 : ms));
+let answer = null;
+function ask(opts) { return new Promise(r => { answer = v => { answer = null; $("does").replaceChildren(); r(v); }; $("does").replaceChildren(...opts.map(([t, v, c]) => { const b = document.createElement("button"); b.textContent = t; b.id = "b-" + v; if (c) b.className = "main"; b.onclick = () => answer && answer(v); return b; })); }); }
+// ---------- moving stones: real time, hurried if a slide is long
+function glide(list, hurry = 1) {
+  const u = U; return new Promise(done => { const t0 = performance.now(), long = Math.max(...list.map(s => s.path.length / 100 + (s.late || 0))), k = Math.max(1, long / 3.4) * hurry * (calm ? 3 : 1); u.moving = list; let before = 0;
+    const step = now => { if (U !== u) { rub(0); return; } const t = (now - t0) / 1000 * k; let fast = 0, on = false; for (const s of list) { const i = clamp((t - (s.late || 0)) * 100, 0, s.path.length - 1), a = i | 0, b = Math.min(a + 1, s.path.length - 1), f = i - a; s.p = [0, 1].map(c => s.path[a][c] * (1 - f) + s.path[b][c] * f); if (i < s.path.length - 1) { on = true; if (i > 0) fast = Math.max(fast, dist(s.path[a], s.path[b]) * 100); } }
+      rub(on ? fast : 0); draw(); if (on) requestAnimationFrame(step); else { u.moving = []; for (const s of list) u.stones.push({ p: s.path[s.path.length - 1], who: s.who, shot: s.shot }); note(170, 0, .09, .1); draw(); done(); } }; requestAnimationFrame(step); });
+}
+const side = a => Math.abs(a) < .05 ? "straight" : Math.abs(a).toFixed(1) + "° " + (tall ? (a > 0 ? "left" : "right") : a > 0 ? "up" : "down"), pc = p => (100 * p).toFixed(Math.round(p * 200) % 2 ? 1 : 0) + "%", now = () => M.P.ice[+(M.end >= M.P.change)];
+// The player's turn. Resolves with where the stone stopped, or "practice".
+function turn(may) {
+  U.shot = true; draw(); return new Promise(done => {
+    const nudge = (show, marks, names, steps) => { const d = document.createElement("div"); d.className = "nudge"; d.innerHTML = `<button aria-label="${names[0]}">${marks[0]}</button><span></span><button aria-label="${names[1]}">${marks[1]}</button>`; [0, 2].forEach((c, i) => { let n, k = 0; const b = d.children[c], stop = () => clearInterval(n); b.onclick = () => { if (k <= 4) steps[i](); k = 0; }; b.onpointerdown = () => { stop(); k = 0; n = setInterval(() => { if (!hand || !b.isConnected) stop(); else if (++k > 4) steps[i](); }, 90); }; b.onpointerup = b.onpointerleave = b.onpointercancel = stop; }); d.show = () => d.children[1].innerHTML = show(); return d; };
+    const set = (a, p) => { aim = clamp(Math.round(a * 10) / 10, -15, 15); power = clamp(Math.round(p * 200) / 200, .45, 1); parts.forEach(x => x.show && x.show()); draw(); };
+    const pair = () => [nudge(() => `Aim<br>${side(aim)}`, tall ? ["◀", "▶"] : ["▲", "▼"], tall ? ["Aim further left", "Aim further right"] : ["Aim further up", "Aim further down"], [() => set(aim + .5, power), () => set(aim - .5, power)]), nudge(() => `Power<br>${pc(power)}`, ["−", "+"], ["Weaker", "Stronger"], [() => set(aim, power - .01), () => set(aim, power + .01)])]; const parts = pair();
+    const b = document.createElement("button"); b.textContent = "Throw"; b.className = "main"; b.id = "throw"; b.onclick = () => go(); parts.push(b);
+    if (may) { const q = document.createElement("button"); q.textContent = "The ice has changed! Practise again"; q.id = "call"; q.onclick = () => { off(); done("practice"); }; parts.push(q); }
+    $("does").replaceChildren(...parts); set(aim, power);
+    const off = () => { U.shot = false; hand = null; drag = null; $("does").replaceChildren(); };
+    const go = async () => { off(); wake(); const R = rink(now()), path = slide(R, aim, power), shot = [aim, power]; await glide([{ path, who: 0, shot }]); done(path[path.length - 1]); };
+    hand = { set, go, turned: () => { parts.splice(0, 2, ...pair()); $("does").replaceChildren(...parts); set(aim, power); } };
+  });
+}
+let hand = null, going = false;
+const where = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+// Drag the arrow's tip: its direction is the aim, its length the power. Dragging works from anywhere on the ice, so a finger needn't cover the tip.
+const tip = () => { const t = aim * Math.PI / 180, l = SHORT + LONG * (power - .45) / .55; return [START[0] + l * Math.cos(t), START[1] + l * Math.sin(t)]; };
+const world = (px, py) => tall ? [see.x0 + (Y0 - py) / S, see.y - (px - X0) / S] : [see.x0 + (px - X0) / S, see.y - (py - Y0) / S];
+cv.onpointerdown = e => { wake(); if (!hand) return; const [x, y] = where(e), [u, v] = at(tip()), old = Math.hypot(u - x, v - y) > 26 && [...U.stones].reverse().find(s => s.shot && Math.hypot(at(s.p)[0] - x, at(s.p)[1] - y) < Math.max(16, RADIUS * S * 1.3)); if (old) { hand.set(...old.shot); note(440, 0, .07, .05); return; } drag = { dx: u - x, dy: v - y }; cv.setPointerCapture(e.pointerId); draw(); };
+cv.onpointermove = e => { if (!drag || !hand) return; const [x, y] = where(e), [wx, wy] = world(x + drag.dx, y + drag.dy), f = Math.max(SHORT, wx - START[0]), d = wy - START[1]; hand.set(Math.atan2(d, f) * 180 / Math.PI, .45 + .55 * (Math.hypot(f, d) - SHORT) / LONG); };
+cv.onpointerup = cv.onpointercancel = () => { drag = null; draw(); };
+addEventListener("keydown", e => { if (document.querySelector("dialog[open]") || (e.target.closest("button,a") && !e.key.startsWith("Arrow"))) return; const k = e.key; if (e.repeat && (k === "Enter" || k === " ")) { e.preventDefault(); return; } if (k === "Enter" && answer) { const b = $("does").querySelector(".main"); if (b) { e.preventDefault(); b.click(); } return; } if (!hand) return; const s = e.shiftKey ? 5 : 1, m = (tall ? { ArrowLeft: [.1, 0], ArrowRight: [-.1, 0], ArrowUp: [0, .005], ArrowDown: [0, -.005] } : { ArrowUp: [.1, 0], ArrowDown: [-.1, 0], ArrowRight: [0, .005], ArrowLeft: [0, -.005] })[k]; if (m) { e.preventDefault(); hand.set(aim + m[0] * s, power + m[1] * s); } else if (k === "Enter" || k === " ") { e.preventDefault(); hand.go(); } });
+// ---------- the match
+async function playerPractice(again) {
+  U = fresh(); for (let i = 0; i < 5; i++) { say(`Your practice stone ${i + 1} of 5`, i === 1 ? "Try the same aim with a different power." : i ? "Labels show what each stone was thrown with. Tap a stone to use its aim and power again." : again ? "Your old stones are gone. Find out what this ice does." : "Drag the red arrow: direction is aim, length is power. It doesn't show where the stone will stop; that's for you to find out."); await keep(turn(false)); }
+  U.stones.forEach(s => s.old = true); draw();
+}
+async function robotPractice(k, again) {
+  const mine = U; U = fresh(); say(again ? "“I ask for five more practice stones.”" : "The robot's five practice stones", again ? "“That is not where it should have stopped.”" : "It always throws the same five."); const R = rink(k), u = U; U.reach = true;
+  await keep(glide(DATA.drills.map(([a, p], i) => ({ path: slideTo(R, a, p, R.practice[i]), who: 1, late: i * .45 })), 1.5)); U.reach = false; await keep(wait(500)); U.cloud = [...R.guess].sort((a, b) => a[0] - b[0]); const all = U.cloud; for (let n = 20; n <= 420; n += 20) { U.cloud = all.slice(0, n); draw(); await keep(wait(35)); }
+  say(again ? "A new set of predictions" : "What TabPFN makes of that", "Each dot is where it thinks one of 420 possible shots would stop on this ice. It worked that out from these five stones and 7,000 shots on 200 other rinks."); await keep(ask([[again ? "Carry on" : "Play for real", "go", 1]])); U = mine; M.knows = k; draw();
+}
+async function match(n) {
+  M = { P: plan(n), end: 0, you: 0, bot: 0, phase: "practice", calls: CALLS, botCalls: CALLS, again: SECONDS, mine: [], its: [], mySwap: null, itsSwap: null }; aim = 0; power = .72; score();
+  await keep(playerPractice()); say("That was all five", "Now the robot gets the same ice."); await keep(ask([["Now the robot", "go", 1]])); await keep(robotPractice(M.P.ice[0])); M.phase = "play";
+  for (; M.end < ENDS; M.end++) {
+    const T = M.P.targets[M.end], k = now(); U.target = T; U.lines = []; U.ring = U.oval = null; U.stones = U.stones.filter(s => !s.who); U.stones.forEach(s => s.old = true); score();
+    say(M.end ? "Your stone" : "Your stone. This one counts.", M.calls && M.end ? "If the ice has changed, say so before you throw." : "As close to the middle as you can."); let p = await keep(turn(M.calls && M.end));
+    if (p === "practice") { M.calls--; M.mySwap = M.end; await keep(playerPractice(true)); U.target = T; say("Your stone", "Back to the target."); p = await keep(turn(false)); }
+    let d = dist(p, T); const b = robotShot(M.knows, k, T), R = rink(k); const mine = () => { U.lines = [{ p, who: 0, s: cm(d) }]; draw(); }; mine();
+    if (M.again) { say(`${cm(d)} away`, d < .03 ? "That will be hard to beat." : d < .08 ? "Not bad." : "Hm."); if (await keep(ask([["Now the robot", "go", 1], [`Throw again (${M.again} left)`, "again"]])) === "again") { M.again--; U.lines = []; U.stones.forEach(s => s.old = true); say("Your second throw", "This one counts instead of your first."); p = await keep(turn(false)); d = dist(p, T); mine(); await keep(wait(700)); } }
+    else await keep(wait(500));
+    say("The robot's stone", `Aim ${side(b.aim)}, power ${Math.round(100 * b.power)}%: the best of 420 shots, it thinks.`); U.ring = b.guess; U.reach = true; U.stones.push({ p: START, who: 1 }); draw(); await keep(wait(1000)); U.stones.pop(); await keep(glide([{ path: slideTo(R, b.aim, b.power, b.stop), who: 1 }])); U.reach = false; if (b.alarmed) U.oval = b.spread; if (cm(d) === cm(b.miss)) U.lines.forEach(l => l.s = (100 * d).toFixed(2) + " cm"); U.lines.push({ p: b.stop, who: 1, s: cm(d) === cm(b.miss) ? (100 * b.miss).toFixed(2) + " cm" : cm(b.miss) });
+    const won = d < b.miss, tight = cm(d) === cm(b.miss), c2 = v => tight ? (100 * v).toFixed(2) + " cm" : cm(v); won ? M.you++ : M.bot++; M.mine.push(d); M.its.push(b.miss); won ? [523, 659, 784].forEach((f, i) => note(f, i * .09)) : [330, 262].forEach((f, i) => note(f, i * .12)); draw();
+    const close = Math.abs(d - b.miss) < .01, line = b.miss > .15 ? pick(["“I would like to speak to somebody.”", "“I was not informed.”", "“I knew where that stone should have stopped. It did not.”"]) : won ? pick(["“Well thrown. I am noting your name.”", "“I am pretending that is normal.”", "“The arm wobbles. I am the arm.”"]) : pick(["“Thank you.”", "“I needed a table.”", "“I have never been taught friction.”", "“I have met two hundred rinks. Not this one.”"]);
+    say(won ? (close ? "Yours, just." : "Yours.") : (close ? "The robot's, just." : "The robot's."), `You: ${c2(d)}. Robot: ${c2(b.miss)}. ${line}`); { const e = M.end; $("score").querySelector(".you").lastChild.textContent = " " + M.you; $("score").querySelector(".bot").firstChild.textContent = M.bot + " "; }
+    await keep(ask([[M.end === ENDS - 1 ? "Result" : "Next", "go", 1]])); if (b.alarmed && M.botCalls && M.end < ENDS - 1) { M.botCalls--; M.itsSwap = M.end; await keep(robotPractice(k, true)); }
+  }
+  score(); finish();
+}
+const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+function finish() {
+  const a = mean(M.mine), b = mean(M.its), draw_ = M.you === M.bot, won = draw_ ? a < b : M.you > M.bot, c = M.P.change, late = (s, who) => s === null ? `${who} never asked for new practice stones` : s < c ? `${who} asked for practice before anything had changed` : null;
+  $("eh").textContent = draw_ ? (won ? `${M.you}\u2060–\u2060${M.bot}. You win on distance.` : `${M.you}\u2060–\u2060${M.bot}. The robot wins on distance.`) : won ? `You beat the robot ${M.you}\u2060–\u2060${M.bot}.` : `The robot wins ${M.bot}\u2060–\u2060${M.you}.`;
+  $("ep").textContent = `On average you missed by ${cm(a)} and the robot by ${cm(b)}. ${won ? "“I live in a simulation. I have that excuse.”" : "“I only looked at a table.”"}`;
+  $("er").textContent = `The ice was swapped before target ${c + 1}. ${late(M.mySwap, "You") || `You asked for new practice stones before target ${M.mySwap + 1}`}; ${late(M.itsSwap, "the robot") || `the robot asked before target ${M.itsSwap + 2}`}.`; $("end").showModal();
+}
+async function reveal() {
+  const r = M; let k = 0; U = fresh(); for (;;) { U.map = rink(M.P.ice[k]); draw(); say(k ? "The ice after the swap" : "The ice you started on", "Blue is smooth, orange is rough. Stones drift downhill."); const v = await ask([["Next match", "next", 1], [k ? "The first ice" : "The second ice", "flip"]]); if (M !== r) return; if (v === "next") { start(number + 1); return; } k = 1 - k; }
+}
+function start(n) { if (n > 99999) n = 1; number = next = n; try { history.replaceState(null, "", "?match=" + n); } catch { } match(n); }
+let next = number; const intro = () => { $("go").firstChild.textContent = going && next === number ? "Carry on with match " : "Play match "; $("num").textContent = next; if (!$("intro").open) $("intro").showModal(); };
+$("go").onclick = () => { wake(); $("intro").close(); if (!going || next !== number) { going = true; start(next); } }; $("other").onclick = () => { next = 1 + Math.random() * 500 | 0; intro(); };
+$("intro").addEventListener("cancel", e => { if (going) next = number; else e.preventDefault(); });
+$("again").onclick = () => { $("end").close(); start(number + 1); }; $("look").onclick = () => { $("end").close(); reveal(); };
+$("share").onclick = async () => { const s = `Robot ${M.bot}, me ${M.you}. Same ice, same targets, your turn: ${location.href.split("?")[0]}?match=${M.P.number}`; try { await navigator.clipboard.writeText(s); $("share").textContent = "Copied"; } catch { $("share").textContent = "Match " + M.P.number; } setTimeout(() => $("share").textContent = "Copy a challenge", 2000); };
+$("end").addEventListener("cancel", e => { e.preventDefault(); $("look").click(); });
+$("help").onclick = () => { next = number; intro(); }; $("sound").onclick = () => { loud = !loud; $("sound").textContent = loud ? "Sound on" : "Sound off"; $("sound").setAttribute("aria-pressed", loud); wake(); };
+// behind the first card: a map, of some other rink, so the first thing anyone sees is what they won't be able to see
+M = { P: plan(number), end: 0, you: 0, bot: 0, phase: "practice" }; U = fresh(); U.map = rink([7, 8, 9].find(k => !M.P.ice.includes(k))); score(); say("Ready when you are.", ""); new ResizeObserver(size).observe($("stage")); size(); document.fonts && document.fonts.ready.then(draw); intro();
+window.GAME = { tip, get aim() { return [aim, power]; }, get M() { return M; }, get U() { return U; }, at, get hand() { return hand; } };
+}</script></body></html>

@@ -42,7 +42,7 @@ class Stage:
         """Where a point on the ice is in the picture."""
         v = np.array([x, y, z]) - self.p; w = v @ self.f; return W / 2 + self.k * (v @ self.sx) / w, H / 2 - self.k * (v @ self.u) / w
 def friction_tiles(field, mu0, alpha=.75, step=.05):
-    """The hidden ice: blue is slippery, orange is sticky."""
+    """The hidden ice: blue is smooth, orange is rough."""
     R = rk.Rink.__new__(rk.Rink); R.field = field; out = []
     for x in np.arange(1.25, 2.75, step):
         for y in np.arange(.30, 1.21, step):

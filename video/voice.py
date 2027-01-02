@@ -1,4 +1,4 @@
-"""The narrator: a made-up voice, described in words (Qwen3-TTS, free, on the graphics card). No real person's voice is copied.
+"""The voice: made up, described in words (Qwen3-TTS, free, on the graphics card). No real person's voice is copied.
 python video/voice.py OUTDIR [voice number ...]   reads video/script.txt"""
 import os, sys, time
 import soundfile as sf, torch
@@ -8,6 +8,8 @@ VOICES = [
     "A veteran British television commentator at a very quiet snooker match, male, in his sixties. Hushed, low, warm and close to the microphone. Utterly deadpan, dry understatement, unhurried, never excited, crisp Received Pronunciation.",
     "An elderly English documentary narrator, male, about seventy, deadpan and mildly disappointed by everything. Calm deep voice, refined British accent, dry wit, measured pace with small pauses, no theatrics at all.",
     "A dry-humoured British woman in her fifties narrating a serious nature documentary about something ridiculous. Low, composed, deadpan voice, precise Received Pronunciation, faintly amused, steady pace.",
+    "A polite robot speaking about itself. Synthetic, even, level male voice with almost no melody, every word clearly separated and precisely pronounced, slightly metallic, calm, brisk, completely deadpan. No emotion, no breathing.",
+    "A small, earnest robot speaking about itself. Light, slightly high, androgynous synthetic voice, flat intonation, crisp short syllables, brisk pace, very polite and very literal, completely deadpan.",
 ]
 if __name__ == "__main__":
     out = sys.argv[1]; os.makedirs(out, exist_ok=True); m = Qwen3TTSModel.from_pretrained("Qwen/Qwen3-TTS-12Hz-1.7B-VoiceDesign", device_map="cuda:0", dtype=torch.bfloat16, attn_implementation="sdpa")

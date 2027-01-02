@@ -2,13 +2,13 @@
 
 **Advent of TabPFN-4, Door 17: Give Tabby Limbs.**
 
-**A simulated robot arm slides five practice stones on ice it has never seen. After that, its stones typically stop 2.4 cm from the button, the centre of the target. If someone changes the ice, it nearly always notices, and practises again.**
+**A simulated robot arm slides five practice stones on ice it has never seen. After that, its stones typically stop 2.4 cm from the button, the centre of the target. If someone changes the ice, it notices within two shots in 92 of 100 matches, and practises again. (It also raises a false alarm in 11 of 100 matches where nothing changed.)**
 
-**[▶ Watch the film (2:16, sound on)](https://tmacleod.github.io/tabpfn_advent_day17/film.mp4)**
+**[▶ Watch the film (2:17, sound on)](https://tmacleod.github.io/tabpfn_advent_day17/film.mp4)**  ·  **[🥌 Play against the robot](https://tmacleod.github.io/tabpfn_advent_day17/play/)** (in your browser, phone or computer)
 
 ![Five practice stones, a stone near the button, then the ice changes and the robot practises again](docs/match.gif)
 
-In the Door 17 story, Elf Pine's robots keep dropping parcels on icy floors, and Pine has no time to tune a controller for every new surface. This is that problem as a game. The ice is slippery in some places, sticky in others, and it leans. The robot is told none of that. It only sees where its stones stop.
+In the Door 17 story, Elf Pine's robots keep dropping parcels on icy floors, and Pine has no time to tune a controller for every new surface. This is that problem as a game. The ice is smooth in some places, rough in others, and it leans. The robot is told none of that. It only sees where its stones stop.
 
 ## How it works
 
@@ -19,7 +19,13 @@ In the Door 17 story, Elf Pine's robots keep dropping parcels on icy floors, and
 
 The arm is the 7-joint Fetch robot from [Gymnasium-Robotics](https://robotics.farama.org/envs/fetch/slide/), in the MuJoCo simulator, with a longer sheet of ice. Buttons are 30 to 90 cm away. The arm is clumsy on purpose: every push is off by about 0.3 degrees and 1% power.
 
-## Try it
+## Play against it
+
+[The game](https://tmacleod.github.io/tabpfn_advent_day17/play/) gives you and the robot the same hidden ice, five practice stones each and six targets. Part-way through, the ice is swapped and nobody says so. After its practice stones you see what TabPFN made of them: 420 dots, one for each shot it could play. Twice in a match you may throw again, because the robot is hard to beat otherwise. A tie at 3–3 goes to the smaller average miss.
+
+The robot's side is real but recorded: TabPFN-3.5's predictions and the simulator's stops for the 100 test rinks are stored in the page. Your stones slide on a simpler copy of the same ice, written in JavaScript, which stops them a median of 1.3 cm from where the simulated arm's stones stopped, and within 4 cm nine times in ten. Part of that is the arm's own wobble. Every target is within 3 cm of a recorded shot, so the robot always has a fair chance. Stones don't collide.
+
+## Run it yourself
 
 You need Python 3.12. An NVIDIA graphics card makes it quick. TabPFN-3.5 is free and runs on your computer: accept its terms on [Hugging Face](https://huggingface.co/Prior-Labs/tabpfn_3_5) first, then log in with `hf auth login`. The 200 earlier rinks are included.
 
@@ -49,8 +55,8 @@ python play.py --rink 42              # another rink
 | Linear model (ridge regression), same information as TabPFN | 3.8 cm | 63% |
 | Repeat the practice stone that came closest | 8.0 cm | 26% |
 
-- **It doesn't beat good physics. It matches it, without any.** A physics model that is told how patchy this kind of ice usually is misses by 2.4 cm too. Ridge regression, once it is handed the simple physics fit, misses by 2.5.
-- **It needs little experience.** With 25 earlier rinks TabPFN misses by 2.7 cm and CatBoost by 4.0. By 50 rinks TabPFN has stopped improving. CatBoost is still catching up at 200. (Ridge with the physics fit is just as quick: 2.5 cm at 25 rinks.)
+- **It doesn't beat good physics. It matches it without being given any.** A physics model that is told how patchy this kind of ice usually is misses by 2.4 cm too. Ridge regression, once it is handed the simple physics fit, misses by 2.5.
+- **It needs little experience.** With 25 earlier rinks TabPFN misses by 2.7 cm and CatBoost by 4.0. From 50 rinks to 200 TabPFN gains nothing more. CatBoost is still catching up at 200. (Ridge with the physics fit is just as quick: 2.5 cm at 25 rinks.)
 - **It really reads today's ice.** Give it another rink's practice stones and the typical miss goes from 2.4 to 17.8 cm.
 
 ![Typical miss against the number of earlier rinks](docs/few_rinks.png)
@@ -106,6 +112,8 @@ TABPFN_TOKEN=... python sim/hosted.py final --go && python sim/score_hosted.py  
 
 [Gymnasium-Robotics](https://github.com/Farama-Foundation/Gymnasium-Robotics) (MIT) and [MuJoCo](https://mujoco.org). Code: Apache 2.0. Friction on pebbled ice follows A. R. Penner, *The physics of sliding cylinders and curling rocks* (2001).
 
-**The film:** every stone is a recorded throw. In the opening one, the robot aims with another rink's practice stones, as the caption says. The narrator is [computer-made](video/voice.py) with Qwen3-TTS from a written description, not a real person's voice. Music: [*The Skaters' Waltz*](https://commons.wikimedia.org/wiki/File:Schlittschuhl%C3%A4ufer_ZS_V78-0129.wav), a phonograph cylinder from the National Library of Sweden (CC0).
+**The film:** every stone is a recorded throw. In the opening one, the robot aims with another rink's practice stones, as the caption says. The robot tells the story itself, in a [computer-made voice](video/voice.py): Qwen3-TTS from a written description, not a real person's voice, [made to sound like a robot](video/robotize.py). Music: [*Chase*](https://opengameart.org/content/chase-2) by Adiutorium (CC0), from OpenGameArt.
+
+**The game:** [one page, no libraries](docs/play/), with its data written by [`sim/export_game.py`](sim/export_game.py). Lettering: [Fredoka](docs/play/Fredoka-OFL.txt) (SIL Open Font License).
 
 Built with Claude Code. Four AI models reviewed the plan; several of their checks are in the results.
